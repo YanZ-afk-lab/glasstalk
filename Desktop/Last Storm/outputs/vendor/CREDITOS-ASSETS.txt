@@ -1,0 +1,13 @@
+GAME ASSETS — CC0 1.0 / PUBLIC DOMAIN
+
+Creator: Quaternius
+Pack: Toon Shooter Game Kit
+Assets used: animated characters (Soldier, Enemy, Hazmat), trees, AK-47, broken car, modular structures, container, fence, crate and barrel.
+Source pack listing: https://poly.pizza/bundle/Toon-Shooter-Game-Kit-qraiSXoAru
+Creator pack page: https://quaternius.com/packs/toonshootergamekit.html
+The Poly Pizza listing identifies this pack as CC0 1.0 Public Domain and offers free GLTF downloads without login.
+
+THREE.JS
+
+Three.js 0.150.1, MIT license. See THREE-LICENSE.txt.
+GLTFLoader.js and SkeletonUtils.js from Three.js examples 0.147.0, MIT license.

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>PROJECT LAST STORM — Capa</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#071018;color:#eef5f5;font-family:Arial,Helvetica,sans-serif}#stage{position:fixed;inset:0;background:#091521}#stage canvas{display:block;width:100%;height:100%}.cover-vignette{position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,#071018a8 0%,#0815225b 30%,#08152206 61%,#06101b24 100%),linear-gradient(0deg,#071018b8 0%,transparent 22%,transparent 77%,#07101855 100%),radial-gradient(ellipse at 55% 48%,transparent 34%,#02070b70 100%)}
+.cover-ui{position:fixed;inset:0;pointer-events:none;padding:clamp(22px,4vw,62px);display:flex;flex-direction:column;justify-content:space-between}.topline{display:flex;justify-content:space-between;align-items:flex-start}.brand{font:800 12px/1.5 'Arial Narrow',Arial,sans-serif;letter-spacing:4px;color:#d9e6e8;text-transform:uppercase}.brand b{display:block;color:#ffce59;font-size:11px;letter-spacing:3px}.edition{text-align:right;font:700 10px/1.7 monospace;letter-spacing:1.5px;color:#c7d7da}.edition em{color:#ffc95c;font-style:normal}.bottomline{display:flex;justify-content:space-between;align-items:flex-end;gap:24px}.tagline{font-size:clamp(13px,1.6vw,21px);font-weight:800;letter-spacing:2px;text-transform:uppercase;text-shadow:0 2px 14px #000}.tagline small{display:block;margin-top:9px;color:#b9c7cc;font:10px/1.5 monospace;letter-spacing:1.1px}.copyright{font:9px monospace;letter-spacing:1.5px;color:#90a5ad;text-align:right}.hud-line{position:absolute;left:4vw;bottom:17%;width:min(320px,25vw);height:1px;background:linear-gradient(90deg,#ffc858,#ffc85800);box-shadow:0 0 12px #ffc85866}.hud-chip{position:absolute;left:4vw;bottom:calc(17% + 9px);color:#ffd36b;font:9px monospace;letter-spacing:2px}.loading{position:fixed;inset:0;display:grid;place-items:center;background:#071018;color:#d9e6e8;font:12px monospace;letter-spacing:2px;z-index:5}.loading.off{display:none}.error{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;display:none;max-width:540px;padding:24px;background:#161d21;border:1px solid #f5c461;color:white;font:14px/1.6 monospace}
+@media(max-width:760px){.cover-ui{padding:20px}.edition{font-size:8px}.tagline{font-size:12px}.copyright{font-size:7px}.hud-line,.hud-chip{left:20px;width:210px}}
+</style>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="vendor/SkeletonUtils.js"></script>
+<script src="vendor/scene-assets.js"></script>
+</head>
+<body>
+<div id="stage"></div><div class="cover-vignette"></div>
+<div class="cover-ui">
+  <div class="topline"></div>
+</div>
+<div class="loading" id="loading">CARREGANDO A ILHA VÉSPERA…</div><div class="error" id="error"></div>
+<script>
+(()=>{
+if(!window.THREE||!window.LAST_STORM_ASSETS){document.querySelector('#error').style.display='block';document.querySelector('#error').textContent='Não encontrei Three.js ou os assets locais. Mantenha a pasta vendor ao lado deste HTML.';return}
+const T=window.THREE,host=document.querySelector('#stage'),scene=new T.Scene();
+scene.background=new T.Color('#182737');scene.fog=new T.FogExp2('#394e5c',.0058);
+const camera=new T.PerspectiveCamera(42,innerWidth/innerHeight,.1,500);camera.position.set(0,5.2,18.5);camera.lookAt(0,3.35,0);
+const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.88;host.appendChild(renderer.domElement);
+scene.add(new T.HemisphereLight(0xcce7ff,0x283440,.58));
+const sun=new T.DirectionalLight(0xffd293,1.35);sun.position.set(-9,18,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-32;sun.shadow.camera.right=32;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-24;sun.shadow.bias=-.00025;scene.add(sun);
+const rim=new T.DirectionalLight(0x48bce8,1.7);rim.position.set(11,9,-13);scene.add(rim);
+const fill=new T.PointLight(0xff8a38,7,30,2);fill.position.set(-7,3,8);scene.add(fill);
+const mats={ground:new T.MeshStandardMaterial({color:'#202b2c',roughness:1}),rock:new T.MeshStandardMaterial({color:'#303b46',roughness:.94}),dark:new T.MeshStandardMaterial({color:'#1c2935',roughness:.85}),gold:new T.MeshStandardMaterial({color:'#ffb936',metalness:.38,roughness:.3,emissive:'#6b3000',emissiveIntensity:.45}),blue:new T.MeshBasicMaterial({color:'#69d7ff',transparent:true,opacity:.62}),ring:new T.MeshBasicMaterial({color:'#ffbf4c',transparent:true,opacity:.62}),metal:new T.MeshStandardMaterial({color:'#465564',metalness:.56,roughness:.46})};
+// Distant sky gradient and horizon haze.
+const skyCanvas=document.createElement('canvas');skyCanvas.width=8;skyCanvas.height=512;const cx=skyCanvas.getContext('2d'),grad=cx.createLinearGradient(0,0,0,512);grad.addColorStop(0,'#182739');grad.addColorStop(.37,'#45657a');grad.addColorStop(.66,'#8da5aa');grad.addColorStop(.82,'#e6b381');grad.addColorStop(1,'#f0c28f');cx.fillStyle=grad;cx.fillRect(0,0,8,512);const skyTex=new T.CanvasTexture(skyCanvas);skyTex.colorSpace=T.SRGBColorSpace;const dome=new T.Mesh(new T.SphereGeometry(230,48,32),new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,depthWrite:false}));scene.add(dome);
+// Uneven island ground with a rough, visible horizon.
+const terrainGeo=new T.PlaneGeometry(150,100,90,64),pos=terrainGeo.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i);pos.setZ(i,Math.sin(x*.11)*.28+Math.cos(y*.13)*.2+Math.sin((x+y)*.06)*.18)}terrainGeo.computeVertexNormals();const ground=new T.Mesh(terrainGeo,mats.ground);ground.rotation.x=-Math.PI/2;ground.position.y=-.32;ground.receiveShadow=true;scene.add(ground);
+const island=new T.Mesh(new T.CylinderGeometry(12,20,1.7,9,2),mats.rock);island.position.set(3,-.55,-1);island.rotation.y=.2;island.castShadow=true;island.receiveShadow=true;scene.add(island);
+for(let i=0;i<10;i++){const a=i*Math.PI*2/10,r=48+(i%3)*8,h=15+(i%4)*7,m=new T.Mesh(new T.ConeGeometry(11+(i%3)*2,h,6),i%2?mats.rock:mats.dark);m.position.set(Math.cos(a)*r,h*.45-3,Math.sin(a)*r-21);m.rotation.y=a;m.castShadow=true;scene.add(m)}
+// A huge vertical storm ring frames the squad in the distance.
+const stormRing=new T.Mesh(new T.TorusGeometry(10,.16,12,128),mats.ring);stormRing.position.set(2.3,8.4,-15);stormRing.rotation.z=-.16;scene.add(stormRing);
+const innerRing=new T.Mesh(new T.TorusGeometry(9.5,.045,8,128),mats.blue);innerRing.position.set(2.3,8.4,-14.8);innerRing.rotation.z=-.16;scene.add(innerRing);
+for(let i=0;i<7;i++){const pts=[];for(let j=0;j<9;j++){const t=j/8;pts.push(new T.Vector3(2.3+(Math.sin(i*3+j*4)*.6),-1+t*15,-13-t*1.5))}const curve=new T.CatmullRomCurve3(pts),arc=new T.Mesh(new T.TubeGeometry(curve,30,.025,5,false),new T.MeshBasicMaterial({color:i%2?'#8be8ff':'#ffd56a',transparent:true,opacity:.62}));scene.add(arc)}
+// Physical 3D title plaque with a crisp, locally rendered face texture.
+const titleCanvas=document.createElement('canvas');titleCanvas.width=1280;titleCanvas.height=640;const titleCtx=titleCanvas.getContext('2d');
+titleCtx.strokeStyle='rgba(255,202,91,.7)';titleCtx.lineWidth=5;titleCtx.strokeRect(22,22,1236,596);
+titleCtx.clearRect(0,0,titleCanvas.width,titleCanvas.height);
+titleCtx.clearRect(0,0,titleCanvas.width,titleCanvas.height);titleCtx.strokeStyle='rgba(255,202,91,.7)';titleCtx.lineWidth=5;titleCtx.strokeRect(22,22,1236,596);
+const titleTexture=new T.CanvasTexture(titleCanvas);titleTexture.colorSpace=T.SRGBColorSpace;titleTexture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
+const titleBoard=new T.Group();titleBoard.position.set(-4.35,5.55,1.75);titleBoard.rotation.y=.06;scene.add(titleBoard);
+const titleBack=new T.Mesh(new T.BoxGeometry(10.5,5.25,.48),new T.MeshStandardMaterial({color:'#08131e',metalness:.42,roughness:.31}));titleBack.castShadow=true;titleBack.receiveShadow=true;titleBoard.add(titleBack);
+const titleFace=new T.Mesh(new T.PlaneGeometry(10.26,5.13),new T.MeshBasicMaterial({map:titleTexture,transparent:true,toneMapped:false,side:T.DoubleSide,depthWrite:false}));titleFace.position.z=.245;titleFace.material.fog=false;titleBoard.add(titleFace);
+const titleRail=new T.Mesh(new T.BoxGeometry(10.45,.055,.08),mats.gold);titleRail.position.set(0,2.62,.02);titleBoard.add(titleRail);
+// Letras construídas com blocos 3D extrudados: o nome faz parte da cena, não é texto HTML.
+const glyphs={L:['#....','#....','#....','#....','#....','#....','#####'],A:['.###.','#...#','#...#','#####','#...#','#...#','#...#'],S:['.####','#....','#....','.###.','....#','....#','####.'],T:['#####','..#..','..#..','..#..','..#..','..#..','..#..'],O:['.###.','#...#','#...#','#...#','#...#','#...#','.###.'],R:['####.','#...#','#...#','####.','#.#..','#..#.','#...#'],M:['#...#','##.##','#.#.#','#.#.#','#...#','#...#','#...#']};
+const cell=.30,cellH=.24,gap=.02,glyphGap=.14,logoDepth=.28,logoBox=new T.BoxGeometry(cell*.9,cellH*.9,logoDepth),logoMat=new T.MeshStandardMaterial({color:'#ffc04c',metalness:.48,roughness:.28,emissive:'#8c3b08',emissiveIntensity:.16});
+function add3DWord(word,centerY){let width=0;for(const ch of word)width+=5*cell+4*gap+glyphGap;width-=glyphGap;let cursor=-width/2;const cells=[];for(const ch of word){for(let row=0;row<7;row++)for(let col=0;col<5;col++)if(glyphs[ch][row][col]==='#')cells.push([cursor+col*(cell+gap)+cell/2,centerY+(3-row)*(cellH+gap),0]);cursor+=5*cell+4*gap+glyphGap}const front=new T.InstancedMesh(logoBox,logoMat,cells.length),matrix=new T.Matrix4();cells.forEach((p,i)=>{matrix.makeTranslation(p[0],p[1],.46);front.setMatrixAt(i,matrix)});front.castShadow=false;titleBoard.add(front)}
+add3DWord('LAST',.5);add3DWord('STORM',-1.55);
+const loader=new T.GLTFLoader(),cache={};
+function parseAsset(key){if(cache[key])return cache[key];cache[key]=new Promise((resolve,reject)=>{try{const raw=atob(window.LAST_STORM_ASSETS[key]),buf=new ArrayBuffer(raw.length),bytes=new Uint8Array(buf);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);loader.parse(buf,'',resolve,reject)}catch(e){reject(e)}});return cache[key]}
+async function placeModel(key,height,x,y,z,rotation=0,scaleExtra=1){const gltf=await parseAsset(key),root=T.SkeletonUtils.clone(gltf.scene),box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3());if(size.y>0)root.scale.setScalar(height/size.y*scaleExtra);const scaled=new T.Box3().setFromObject(root);root.position.set(x,y-scaled.min.y,z);root.rotation.y=rotation;const weaponNodes=/^(AK|AK47|Shotgun|Sniper|Sniper_2|Pistol|Revolver|SMG|GrenadeLauncher|RocketLauncher|Shovel|Knife_1|Knife_2)$/i;root.traverse(o=>{if(weaponNodes.test(o.name)){o.visible=false;return}if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){if(m.map)m.map.colorSpace=T.SRGBColorSpace}}}});scene.add(root);return root}
+const cast=[];
+function beacon(x,z,color){const g=new T.Group();g.position.set(x,.35,z);scene.add(g);const base=new T.Mesh(new T.CylinderGeometry(.85,1.05,.4,8),mats.metal);base.position.y=.2;base.castShadow=true;g.add(base);const light=new T.Mesh(new T.CylinderGeometry(.34,.5,1.9,8),new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.3,transparent:true,opacity:.8}));light.position.y=1.25;g.add(light);const halo=new T.Mesh(new T.TorusGeometry(1.2,.045,8,32),new T.MeshBasicMaterial({color,transparent:true,opacity:.8}));halo.position.y=.55;halo.rotation.x=Math.PI/2;g.add(halo);return g}
+beacon(-8,-4,'#42c5ed');beacon(11,-6,'#ff9d43');
+const particlesCount=260,particlePositions=new Float32Array(particlesCount*3),particleSpeeds=new Float32Array(particlesCount);for(let i=0;i<particlesCount;i++){particlePositions[i*3]=(Math.random()-.5)*38;particlePositions[i*3+1]=Math.random()*14;particlePositions[i*3+2]=(Math.random()-.5)*28;particleSpeeds[i]=.2+Math.random()*.8}const particleGeometry=new T.BufferGeometry();particleGeometry.setAttribute('position',new T.BufferAttribute(particlePositions,3));const particleMaterial=new T.PointsMaterial({color:'#ffd27b',size:.075,transparent:true,opacity:.72,sizeAttenuation:true});const particles=new T.Points(particleGeometry,particleMaterial);scene.add(particles);
+async function buildCover(){
+ const results=await Promise.allSettled([
+  placeModel('soldier',5.3,3.0,.38,.7,-.04),placeModel('enemy',4.7,6.2,.38,-1.5,-.16),placeModel('hazmat',4.5,9.1,.38,-3.2,-.25),
+  placeModel('tree1',8,-12,0,-8,0),placeModel('tree2',7,14,0,-9,.4),placeModel('tree3',8,-9,0,-17,.1),
+  placeModel('structure1',7,3,0,-19,0),placeModel('container',3.2,10,0,-12,.15),placeModel('car',2.4,-2,0,-8,.35),placeModel('barrel',1.2,7,0,2,.5)
+ ]);
+ const failed=results.filter(r=>r.status==='rejected');if(failed.length)throw failed[0].reason;
+ const dust=new T.Mesh(new T.CylinderGeometry(11.8,14,.22,10),new T.MeshStandardMaterial({color:'#727369',roughness:1}));dust.position.set(3,.36,-1);dust.receiveShadow=true;scene.add(dust);
+ document.querySelector('#loading').classList.add('off');window.coverReady=true;
+}
+let time=0;const clock=new T.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);time+=dt;stormRing.rotation.z=-.16+Math.sin(time*.18)*.045;innerRing.rotation.z=-.16-Math.sin(time*.18)*.035;titleBoard.position.y=5.55;fill.intensity=7+Math.sin(time*1.5)*1.2;const p=particleGeometry.attributes.position;for(let i=0;i<particlesCount;i++){let y=p.getY(i)+particleSpeeds[i]*dt;if(y>14)y=-.5;p.setY(i,y);p.setX(i,p.getX(i)+Math.sin(time*.6+i)*.0015)}p.needsUpdate=true;renderer.render(scene,camera)}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.75))});
+buildCover().catch(e=>{console.error(e);document.querySelector('#loading').classList.add('off');const el=document.querySelector('#error');el.style.display='block';el.textContent='Erro ao montar a capa 3D: '+(e.message||e)});animate();
+})();
+</script>
+</body></html>
